@@ -1,0 +1,4 @@
+pytest==8.4.2
+pillow
+httpx==0.29.0
+boto3==1.45.7

@@ -91,7 +91,8 @@ async function syncTest() {
   try {
     const { data: ev } = await api("GET", "/api/v1/organizer/events/" + id);
     const body = { name: ev.name, description: ev.description, category: ev.category, city: ev.city, venue: ev.venue };
-    const word = "synctest" + Date.now().toString().slice(-6);
+    // letters only: the search engine splits words at letter/digit borders
+    const word = "synctest" + Array.from(Date.now().toString().slice(-6), d => "abcdefghij"[d]).join("");
 
     const started = performance.now();
     const put = await api("PUT", "/api/v1/organizer/events/" + id, { ...body, name: ev.name + " " + word });

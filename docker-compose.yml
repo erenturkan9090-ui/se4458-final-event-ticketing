@@ -87,7 +87,9 @@ services:
 
   redis:
     image: redis:7-alpine
-    command: redis-server --maxmemory 48mb --maxmemory-policy allkeys-lru
+    # pure cache: no snapshot on disk, so a restarted Redis starts empty and cannot serve
+    # entries whose invalidation failed while it was down (found in failure simulation 1)
+    command: redis-server --maxmemory 48mb --maxmemory-policy allkeys-lru --save "" --appendonly no
     ports:
       - "127.0.0.1:6379:6379"
     restart: unless-stopped
