@@ -2,6 +2,22 @@
 
 Work in progress. See [docs/PLAN.md](docs/PLAN.md) for the agreed plan and milestones.
 
+## Deployed system
+
+| What | URL |
+|---|---|
+| Frontend (CloudFront, HTTPS) | https://dbw0fnkhdbmv5.cloudfront.net |
+| API Gateway (single entry point) | https://c29a1f6vee.execute-api.eu-north-1.amazonaws.com |
+| Swagger: event-service | https://c29a1f6vee.execute-api.eu-north-1.amazonaws.com/docs/events/docs |
+| Swagger: booking-service | https://c29a1f6vee.execute-api.eu-north-1.amazonaws.com/docs/bookings/docs |
+| Swagger: notification-service | https://c29a1f6vee.execute-api.eu-north-1.amazonaws.com/docs/notifications/docs |
+
+Demo accounts (customer and organizer) are given in the submission form, not in this repository.
+
+Deploy scripts (all in `infra/`, run in this order the first time): `create_cognito.py`, `create_bucket.py`,
+`create_tables.py`, `create_lambda.py`, `create_ec2.py`, `create_api_gateway.py <frontend url>`,
+`deploy_frontend.py`, `seed.py`. Later code changes: `deploy.py` (git pull + rebuild on EC2 via SSM).
+
 ## Layout
 
 | Folder | Content |
