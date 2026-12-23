@@ -33,6 +33,21 @@ services:
     restart: unless-stopped
     mem_limit: 160m
 
+  # same image as event-service, runs the RabbitMQ consumers (search sync, ratings)
+  event-worker:
+    build: ./services/event-service
+    command: ["python", "-m", "app.worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      MEILI_URL: http://meilisearch:7700
+    depends_on:
+      - event-service
+    restart: unless-stopped
+    mem_limit: 128m
+
   booking-service:
     build: ./services/booking-service
     env_file: .env

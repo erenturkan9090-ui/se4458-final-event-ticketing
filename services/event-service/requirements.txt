@@ -1,2 +1,12 @@
 fastapi==0.168.4
 uvicorn==0.58.0
+pydantic==2.14.4
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
+redis==8.2.1
+pika==1.5.2
+PyJWT[crypto]==2.15.1
+httpx==0.29.0
+boto3==1.45.7
+botocore[crt]
+python-multipart==0.0.37

@@ -1,0 +1,17 @@
+# Local development only (docker compose loads this file automatically).
+# Gives the containers the AWS login of the developer's PC for S3 / DynamoDB.
+# On EC2 we start with "docker compose -f docker-compose.yml -f docker-compose.ec2.yml"
+# and the instance role is used instead.
+services:
+  event-service:
+    volumes:
+      - ${USERPROFILE}/.aws:/root/.aws
+  event-worker:
+    volumes:
+      - ${USERPROFILE}/.aws:/root/.aws
+  booking-service:
+    volumes:
+      - ${USERPROFILE}/.aws:/root/.aws
+  notification-service:
+    volumes:
+      - ${USERPROFILE}/.aws:/root/.aws

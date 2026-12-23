@@ -52,18 +52,20 @@ server {
     }
 
     # Swagger UI for each service
-    location /docs/events/ {
+    # only the Swagger page and the spec, nothing else of the service
+    location ~ ^/docs/events/(docs|openapi\.json)$ {
         if ($gateway_ok = 0) {
             return 403 '{"error":{"code":"FORBIDDEN","message":"use the API Gateway URL"}}';
         }
-        proxy_pass http://event-service:8000/;
+        proxy_pass http://event-service:8000/$1;
     }
 
-    location /docs/bookings/ {
+    # only the Swagger page and the spec, nothing else of the service
+    location ~ ^/docs/bookings/(docs|openapi\.json)$ {
         if ($gateway_ok = 0) {
             return 403 '{"error":{"code":"FORBIDDEN","message":"use the API Gateway URL"}}';
         }
-        proxy_pass http://booking-service:8000/;
+        proxy_pass http://booking-service:8000/$1;
     }
 
     # internal routes (/internal/...) are only for service-to-service calls
