@@ -5,7 +5,7 @@ categories, customers search events, see details and reviews, book tickets with 
 Notifications, search indexing and rating updates run asynchronously over RabbitMQ, and a scheduled Lambda sends
 reminders for tomorrow's events every morning.
 
-Video: _link added after recording_
+Video (about 12 min, narrated in Turkish): https://drive.google.com/file/d/1nOkUJ7ggoZfhrRPhbHxq31usr5Ht3q2E/view?usp=sharing
 
 ## Deployed system
 
