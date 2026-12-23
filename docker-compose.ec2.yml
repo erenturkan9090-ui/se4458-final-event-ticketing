@@ -1,0 +1,41 @@
+# Used on EC2 together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.ec2.yml up -d --build
+# Sends every container's log to CloudWatch Logs (group /ticketing/<service>).
+# AWS access comes from the instance role, so nothing is mounted.
+
+x-cloudwatch: &cloudwatch
+  driver: awslogs
+  options:
+    awslogs-region: eu-north-1
+    awslogs-group: /ticketing/containers
+    awslogs-stream: "{{.Name}}"
+
+services:
+  nginx:
+    logging:
+      <<: *cloudwatch
+      options: {awslogs-region: eu-north-1, awslogs-group: /ticketing/nginx}
+  event-service:
+    logging:
+      <<: *cloudwatch
+      options: {awslogs-region: eu-north-1, awslogs-group: /ticketing/event-service}
+  event-worker:
+    logging:
+      <<: *cloudwatch
+      options: {awslogs-region: eu-north-1, awslogs-group: /ticketing/event-worker}
+  booking-service:
+    logging:
+      <<: *cloudwatch
+      options: {awslogs-region: eu-north-1, awslogs-group: /ticketing/booking-service}
+  notification-service:
+    logging:
+      <<: *cloudwatch
+      options: {awslogs-region: eu-north-1, awslogs-group: /ticketing/notification-service}
+  postgres:
+    logging: *cloudwatch
+  redis:
+    logging: *cloudwatch
+  rabbitmq:
+    logging: *cloudwatch
+  meilisearch:
+    logging: *cloudwatch
