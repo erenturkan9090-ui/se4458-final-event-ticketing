@@ -2,6 +2,9 @@
 # X-Gateway-Secret header, so direct calls to the EC2 IP are rejected.
 # /health is left open so we can check the box is up.
 
+# the secret is long, so the map needs bigger hash buckets
+map_hash_bucket_size 128;
+
 map $http_x_gateway_secret $gateway_ok {
     default 0;
     "${GATEWAY_SECRET}" 1;

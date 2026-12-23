@@ -10,6 +10,8 @@ import time
 
 import boto3
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 REGION = "eu-north-1"
 ssm = boto3.client("ssm", region_name=REGION)
 ec2 = boto3.client("ec2", region_name=REGION)
