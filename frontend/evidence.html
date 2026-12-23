@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneBilet - Architecture evidence</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script><script src="common.js"></script>
+</head>
+<body>
+<main>
+  <h1>Architecture evidence (live)</h1>
+  <p class="muted">These tests call the deployed APIs through Amazon API Gateway and show what each component does.
+    Every row has the API Gateway request id, which can be searched in CloudWatch Logs of all services.</p>
+
+  <h2>1. Redis cache on event details</h2>
+  <div class="box">
+    <label>Event</label><select id="cacheEvent" style="max-width:420px"></select>
+    <p><button onclick="cacheTest()">Call event details 3 times</button></p>
+    <table id="cacheTable"></table>
+    <p class="muted">First call after a change is a MISS (PostgreSQL is read and the result is stored in Redis for 5 minutes),
+      the next calls are HITs. Any change of the event or its ticket stock deletes the cache entry.</p>
+  </div>
+
+  <h2>2. Search synchronization delay (organizer)</h2>
+  <div class="box">
+    <p class="muted">Renames one of your events, then searches Meilisearch until the new name is found.
+      Path: event-service &rarr; RabbitMQ (EventUpdated) &rarr; event-worker &rarr; Meilisearch. The name is restored afterwards.</p>
+    <label>One of my events</label><select id="syncEvent" style="max-width:420px"></select>
+    <p><button id="syncBtn" onclick="syncTest()">Measure</button></p>
+    <div id="syncResult"></div>
+  </div>
+
+  <h2>3. APIs and components</h2>
+  <div class="box">
+    <ul>
+      <li>Swagger: <a id="sw1">event-service</a>, <a id="sw2">booking-service</a>, <a id="sw3">notification-service</a> (all /api/v1)</li>
+      <li>event-service: PostgreSQL (events, dates, ticket stock), Redis cache, Meilisearch, S3 posters</li>
+      <li>booking-service: DynamoDB (bookings, reviews, idempotency keys)</li>
+      <li>notification-service: RabbitMQ consumer, retries + dead-letter queue, DynamoDB</li>
+      <li>Daily AWS Lambda (EventBridge Scheduler 09:00 Istanbul): reminders for tomorrow's events + CSV report in S3</li>
+      <li>Login: Amazon Cognito; protected routes are checked by the API Gateway JWT authorizer and again by each service</li>
+    </ul>
+  </div>
+</main>
+<script>
+renderNav();
+for (const [id, svc] of [["sw1", "events"], ["sw2", "bookings"], ["sw3", "notifications"]]) {
+  $(id).href = `${CONFIG.API_URL}/docs/${svc}/docs`;
+}
+const user = currentUser();
+
+async function loadEvents() {
+  const { data } = await api("GET", "/api/v1/events/search?page_size=50");
+  const seen = new Set();
+  $("cacheEvent").innerHTML = data.items.filter(h => !seen.has(h.event_id) && seen.add(h.event_id))
+    .map(h => `<option value="${esc(h.event_id)}">${esc(h.name)} (${esc(h.city)})</option>`).join("");
+  if (user && user.isOrganizer) {
+    const mine = await api("GET", "/api/v1/organizer/events");
+    $("syncEvent").innerHTML = mine.data.items.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
+  } else {
+    $("syncBtn").disabled = true;
+    $("syncResult").innerHTML = "<span class='muted'>Log in as an organizer to run this test.</span>";
+  }
+}
+
+async function cacheTest() {
+  const id = $("cacheEvent").value;
+  let rows = "<tr><th>#</th><th>Cache</th><th>Time (browser)</th><th>API Gateway request id</th></tr>";
+  for (let i = 1; i <= 3; i++) {
+    const { headers, ms } = await api("GET", "/api/v1/events/" + id);
+    const cache = headers.get("x-cache");
+    rows += `<tr><td>${i}</td><td><span class="tag ${cache}">${cache}</span></td><td>${ms} ms</td>
+      <td class="mono">${esc(headers.get("apigw-requestid"))}</td></tr>`;
+    $("cacheTable").innerHTML = rows;
+  }
+}
+
+async function waitInSearch(word, started) {
+  for (let i = 0; i < 60; i++) {
+    const { data } = await api("GET", "/api/v1/events/search?q=" + encodeURIComponent(word));
+    if (data.items.some(h => h.name.includes(word))) return Math.round(performance.now() - started);
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return null;
+}
+
+async function syncTest() {
+  const id = $("syncEvent").value;
+  $("syncBtn").disabled = true;
+  $("syncResult").textContent = "running...";
+  try {
+    const { data: ev } = await api("GET", "/api/v1/organizer/events/" + id);
+    const body = { name: ev.name, description: ev.description, category: ev.category, city: ev.city, venue: ev.venue };
+    const word = "synctest" + Date.now().toString().slice(-6);
+
+    const started = performance.now();
+    const put = await api("PUT", "/api/v1/organizer/events/" + id, { ...body, name: ev.name + " " + word });
+    const lag = await waitInSearch(word, started);
+    await api("PUT", "/api/v1/organizer/events/" + id, body);
+
+    $("syncResult").innerHTML = lag === null
+      ? `<div class="err">The new name was not found in search within 6 seconds.</div>`
+      : `<div class="ok">Database update answered in <b>${put.ms} ms</b>; the new name was searchable after <b>${lag} ms</b>
+         (request id <span class="mono">${esc(put.headers.get("apigw-requestid"))}</span>). The original name was restored.</div>`;
+  } catch (e) {
+    $("syncResult").innerHTML = `<div class="err">${esc(errorText(e))}</div>`;
+  }
+  $("syncBtn").disabled = false;
+}
+
+loadEvents().catch(e => showMessage("cacheTable", errorText(e)));
+</script>
+</body>
+</html>

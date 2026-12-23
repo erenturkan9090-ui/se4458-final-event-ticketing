@@ -26,6 +26,7 @@ DEFAULT = [
     f"aws ssm get-parameter --region {REGION} --name /ticketing/env --with-decryption "
     "--query Parameter.Value --output text > .env",
     f"{COMPOSE} up -d --build --remove-orphans",
+    f"{COMPOSE} restart nginx",  # nginx reads its config template only at start
     "docker image prune -f",
     f"{COMPOSE} ps --format '{{{{.Service}}}} {{{{.Status}}}}'",
 ]

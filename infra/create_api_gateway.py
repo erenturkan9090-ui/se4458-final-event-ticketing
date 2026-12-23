@@ -32,9 +32,14 @@ ROUTES = [
     ("GET /api/v1/events/{id}", False),          # login is optional here (member price)
     ("GET /api/v1/reviews", False),
     ("POST /api/v1/reviews", True),
-    ("ANY /api/v1/organizer/{proxy+}", True),
-    ("ANY /api/v1/bookings", True),
-    ("ANY /api/v1/bookings/{proxy+}", True),
+    # no "ANY" routes: browser preflight (OPTIONS) must not hit the JWT authorizer
+    ("GET /api/v1/organizer/{proxy+}", True),
+    ("POST /api/v1/organizer/{proxy+}", True),
+    ("PUT /api/v1/organizer/{proxy+}", True),
+    ("GET /api/v1/bookings", True),
+    ("POST /api/v1/bookings", True),
+    ("GET /api/v1/bookings/{proxy+}", True),
+    ("POST /api/v1/bookings/{proxy+}", True),
     ("GET /api/v1/notifications", True),
     ("GET /docs/{proxy+}", False),
 ]
