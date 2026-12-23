@@ -1,0 +1,109 @@
+# Runs everything on one machine (local PC or the EC2 instance).
+# Only nginx is published on port 80. Infra ports are bound to 127.0.0.1
+# so they are reachable for debugging but not from the internet.
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./gateway/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    environment:
+      GATEWAY_SECRET: ${GATEWAY_SECRET}
+    depends_on:
+      - event-service
+      - booking-service
+    restart: unless-stopped
+    mem_limit: 64m
+
+  event-service:
+    build: ./services/event-service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      MEILI_URL: http://meilisearch:7700
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+      - meilisearch
+    restart: unless-stopped
+    mem_limit: 160m
+
+  booking-service:
+    build: ./services/booking-service
+    env_file: .env
+    environment:
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      EVENT_SERVICE_URL: http://event-service:8000
+    depends_on:
+      - rabbitmq
+      - event-service
+    restart: unless-stopped
+    mem_limit: 160m
+
+  notification-service:
+    build: ./services/notification-service
+    env_file: .env
+    environment:
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+    depends_on:
+      - rabbitmq
+    restart: unless-stopped
+    mem_limit: 128m
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    mem_limit: 256m
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 48mb --maxmemory-policy allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+    mem_limit: 64m
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    restart: unless-stopped
+    mem_limit: 320m
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_ENV: production
+      MEILI_MAX_INDEXING_MEMORY: 100Mb
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:7700:7700"
+    volumes:
+      - meilidata:/meili_data
+    restart: unless-stopped
+    mem_limit: 300m
+
+volumes:
+  pgdata:
+  rabbitdata:
+  meilidata:

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>UC2 Search and details</title><link rel="stylesheet" href="wire.css"></head>
+<body>
+<h1>Use case 2 - Event search and details (anyone)</h1>
+<div class="screens">
+
+<div class="screen">
+  <div class="label">2.1 Search with filters</div>
+  <div class="nav"><b>TicketBox</b><span>Search | Login | Register</span></div>
+  <div class="body">
+    <div class="row">
+      <div class="field"><span>Name or location</span><div class="input">jazz izmir</div></div>
+      <div class="field"><span>Category</span><div class="input">Any &#9662;</div></div>
+    </div>
+    <div class="row">
+      <div class="field"><span>From date</span><div class="input">01/01/2027</div></div>
+      <div class="field"><span>To date</span><div class="input">31/01/2027</div></div>
+      <div class="field"><span>Tickets</span><div class="input">2</div></div>
+    </div>
+    <div class="row">
+      <div class="field"><span>Min price</span><div class="input">0</div></div>
+      <div class="field"><span>Max price</span><div class="input">1000</div></div>
+      <div class="field"><span>Min rating</span><div class="input">4 &#9733;</div></div>
+    </div>
+    <div class="row"><div class="field"><span>Sort by</span><div class="input">Price (low to high) &#9662;</div></div><div style="padding-top:14px"><span class="btn primary">Search</span></div></div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">2.2 Results (paged)</div>
+  <div class="nav"><b>TicketBox</b><span>12 results</span></div>
+  <div class="body">
+    <div class="card"><div class="img" style="width:80px;height:60px">poster</div><div><b>Jazz Night</b><br>Izmir - Arena Hall | 12 Jan 2027<br>&#9733; 4.6 (18 reviews)<br>from <b>500 TRY</b></div></div>
+    <div class="card"><div class="img" style="width:80px;height:60px">poster</div><div><b>Jazz Trio Live</b><br>Izmir - Blue Club | 18 Jan 2027<br>&#9733; 4.2 (5 reviews)<br>from <b>650 TRY</b></div></div>
+    <div class="pager">&lt; Prev &nbsp; Page 1 of 3 &nbsp; Next &gt;</div>
+    <div class="muted">Only events with at least 2 tickets left in the date range are shown.</div>
+    <div class="err">No events match your filters. Try a wider date range.</div>
+    <div class="err">Search is temporarily unavailable. Please try again later. (503)</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">2.3 Event details</div>
+  <div class="nav"><b>TicketBox</b><span>Search &gt; Jazz Night</span></div>
+  <div class="body">
+    <div class="row"><div class="img" style="height:110px">poster image (from S3)</div>
+      <div><b style="font-size:16px">Jazz Night</b><br>Concert | Izmir - Arena Hall<br>&#9733; 4.6 average (18 reviews)<br><br>An evening of modern jazz...</div></div>
+    <table>
+      <tr><th>Date</th><th>Category</th><th>Price</th><th>Your price</th><th>Left</th></tr>
+      <tr><td>12 Jan 20:00</td><td>Standard</td><td>500</td><td>425 (-15%)</td><td>130</td></tr>
+      <tr><td>12 Jan 20:00</td><td>VIP</td><td>1200</td><td>1020 (-15%)</td><td>30</td></tr>
+    </table>
+    <span class="btn primary">Book tickets</span>
+    <div class="note">"Your price" column is shown only when logged in. Guests see: "Log in to get 15% off".</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">2.4 Reviews on details page</div>
+  <div class="nav"><b>TicketBox</b><span>Jazz Night &gt; Reviews</span></div>
+  <div class="body">
+    <div class="card"><div>&#9733;&#9733;&#9733;&#9733;&#9733; <b>c***@demo</b> <span class="muted">3 Jan 2027</span><br>Great sound, well organized.</div></div>
+    <div class="card"><div>&#9733;&#9733;&#9733;&#9733; <b>a***@demo</b> <span class="muted">2 Jan 2027</span><br>Good but crowded entrance.</div></div>
+    <div class="pager">&lt; 1 2 3 &gt;</div>
+    <b>Write a review</b>
+    <div class="row"><div class="field"><span>Rating</span><div class="input">5 &#9662;</div></div><div class="field"><span>Comment</span><div class="input">...</div></div></div>
+    <span class="btn primary">Submit</span>
+    <div class="ok">Thanks! Your review was saved.</div>
+    <div class="err">Only customers with a booking for this event can review it. You can review an event once.</div>
+  </div>
+</div>
+
+</div>
+</body></html>

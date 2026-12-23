@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>UC1 Event administration</title><link rel="stylesheet" href="wire.css"></head>
+<body>
+<h1>Use case 1 - Event administration (organizer)</h1>
+<div class="screens">
+
+<div class="screen">
+  <div class="label">1.1 My events (organizer home)</div>
+  <div class="nav"><b>TicketBox</b><span>Search | My events | organizer@demo | Logout</span></div>
+  <div class="body">
+    <div class="row"><b>My events</b><div style="text-align:right"><span class="btn primary">+ New event</span></div></div>
+    <table>
+      <tr><th>Name</th><th>Category</th><th>Next date</th><th>Sold / Capacity</th><th></th></tr>
+      <tr><td>Jazz Night</td><td>Concert</td><td>12 Jan 2027</td><td>140 / 300</td><td>Edit | Bookings</td></tr>
+      <tr><td>Hamlet</td><td>Theatre</td><td>20 Jan 2027</td><td>35 / 120</td><td>Edit | Bookings</td></tr>
+    </table>
+    <div class="muted">Only events assigned to the logged-in organizer are listed.</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">1.2 Create / edit event</div>
+  <div class="nav"><b>TicketBox</b><span>My events &gt; Jazz Night</span></div>
+  <div class="body">
+    <div class="field"><span>Event name *</span><div class="input">Jazz Night</div></div>
+    <div class="row">
+      <div class="field"><span>Category *</span><div class="input">Concert &#9662;</div></div>
+      <div class="field"><span>City / location *</span><div class="input">Izmir - Arena Hall</div></div>
+    </div>
+    <div class="field"><span>Description</span><div class="input" style="height:40px">An evening of modern jazz...</div></div>
+    <div class="row">
+      <div class="img" style="height:70px">current poster</div>
+      <div><div class="field"><span>Poster image (jpg/png, max 5 MB)</span><div class="input">Choose file...</div></div><span class="btn">Upload</span></div>
+    </div>
+    <div style="margin-top:8px"><span class="btn primary">Save</span> <span class="btn">Cancel</span></div>
+    <div class="ok">Saved. Search results and event page are updated in a few seconds.</div>
+    <div class="err">Name is required. / Sale end must be before the event date.</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">1.3 Dates and ticket categories</div>
+  <div class="nav"><b>TicketBox</b><span>My events &gt; Jazz Night &gt; Tickets</span></div>
+  <div class="body">
+    <b>Occurrences</b>
+    <table>
+      <tr><th>Date / time</th><th>Sales open</th><th>Sales close</th><th></th></tr>
+      <tr><td>12 Jan 2027 20:00</td><td>20 Dec 2026</td><td>12 Jan 2027 18:00</td><td>Edit</td></tr>
+    </table>
+    <span class="btn">+ Add date</span>
+    <p><b>Ticket categories (12 Jan 2027)</b></p>
+    <table>
+      <tr><th>Category</th><th>Price (TRY)</th><th>Capacity</th><th>Available</th><th></th></tr>
+      <tr><td>Standard</td><td>500</td><td>250</td><td>130</td><td>Edit</td></tr>
+      <tr><td>VIP</td><td>1200</td><td>50</td><td>30</td><td>Edit</td></tr>
+    </table>
+    <span class="btn">+ Add category</span>
+    <div class="err">Capacity cannot be lower than tickets already sold (120).</div>
+    <div class="note">Price changes do not change existing bookings.</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">1.4 Bookings of my event / forbidden</div>
+  <div class="nav"><b>TicketBox</b><span>My events &gt; Jazz Night &gt; Bookings</span></div>
+  <div class="body">
+    <table>
+      <tr><th>Reference</th><th>Customer</th><th>Category</th><th>Qty</th><th>Total</th><th>Status</th></tr>
+      <tr><td>BK-7F3A21</td><td>c***@demo</td><td>VIP</td><td>2</td><td>2040</td><td>CONFIRMED</td></tr>
+      <tr><td>BK-19C0D4</td><td>a***@demo</td><td>Standard</td><td>1</td><td>425</td><td>CANCELLED</td></tr>
+    </table>
+    <div class="pager">&lt; 1 2 3 &gt;</div>
+    <div class="err"><b>403</b> - You can only manage your own events. (shown when another organizer opens this URL)</div>
+  </div>
+</div>
+
+</div>
+</body></html>

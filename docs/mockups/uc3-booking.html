@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>UC3 Ticket booking</title><link rel="stylesheet" href="wire.css"></head>
+<body>
+<h1>Use case 3 - Ticket booking (logged-in customer)</h1>
+<div class="screens">
+
+<div class="screen">
+  <div class="label">3.1 Login / register</div>
+  <div class="nav"><b>TicketBox</b><span>Login</span></div>
+  <div class="body">
+    <div class="field"><span>Email</span><div class="input">customer@demo.example.com</div></div>
+    <div class="field"><span>Password</span><div class="input">********</div></div>
+    <span class="btn primary">Login</span> <span class="btn">Register</span>
+    <div class="err">Incorrect email or password.</div>
+    <div class="muted">Register asks for email + password, then the 6-digit code Cognito sends by email.</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">3.2 Choose tickets</div>
+  <div class="nav"><b>TicketBox</b><span>Jazz Night &gt; Book</span></div>
+  <div class="body">
+    <div class="field"><span>Date</span><div class="input">12 Jan 2027 20:00 &#9662;</div></div>
+    <div class="row">
+      <div class="field"><span>Ticket category</span><div class="input">VIP - 1200 TRY (30 left) &#9662;</div></div>
+      <div class="field"><span>Quantity (1-10)</span><div class="input">2</div></div>
+    </div>
+    <table>
+      <tr><td>2 x VIP (1200)</td><td>2400.00</td></tr>
+      <tr><td>Member discount 15%</td><td>-360.00</td></tr>
+      <tr><th>Total</th><th>2040.00 TRY</th></tr>
+    </table>
+    <div class="field"><span>Payment (simulated)</span><div class="input">Card ending 4242 - test only</div></div>
+    <span class="btn primary">Confirm booking</span>
+    <div class="err">Only 1 VIP ticket left. Please lower the quantity. (409)</div>
+    <div class="err">Ticket sales for this date are closed.</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">3.3 Booking confirmed</div>
+  <div class="nav"><b>TicketBox</b><span>Booking</span></div>
+  <div class="body">
+    <div class="ok"><b>Booking confirmed!</b><br>Reference: <b>BK-7F3A21</b><br>Jazz Night, 12 Jan 2027 20:00<br>2 x VIP - total 2040.00 TRY</div>
+    <div class="muted">A confirmation notification is sent in the background.</div>
+    <span class="btn">My bookings</span> <span class="btn">Back to search</span>
+    <div class="note">Double click on "Confirm" sends the same Idempotency-Key, so only one booking is made.</div>
+  </div>
+</div>
+
+<div class="screen">
+  <div class="label">3.4 My bookings and cancel</div>
+  <div class="nav"><b>TicketBox</b><span>Search | My bookings | customer@demo | Logout</span></div>
+  <div class="body">
+    <table>
+      <tr><th>Ref</th><th>Event</th><th>Date</th><th>Tickets</th><th>Total</th><th>Status</th><th></th></tr>
+      <tr><td>BK-7F3A21</td><td>Jazz Night</td><td>12 Jan</td><td>2 VIP</td><td>2040</td><td>CONFIRMED</td><td><span class="btn">Cancel</span></td></tr>
+      <tr><td>BK-55E1B0</td><td>Hamlet</td><td>8 Jan</td><td>1 Std</td><td>340</td><td>CONFIRMED</td><td class="muted">too late</td></tr>
+    </table>
+    <div class="muted">Cancellation policy: free cancellation until 24 hours before the event. Tickets go back on sale.</div>
+    <div class="ok">Booking BK-7F3A21 cancelled. 2 tickets released.</div>
+    <div class="err">This booking can no longer be cancelled (less than 24 hours left).</div>
+  </div>
+</div>
+
+</div>
+</body></html>
