@@ -92,6 +92,37 @@ def seed_events():
         print("created:", event["name"])
 
 
+COLORS = {"concert": (88, 40, 120), "theatre": (120, 30, 40), "sports": (20, 90, 60), "other": (40, 70, 120)}
+
+
+def poster(name, city, color):
+    """Simple generated poster (needs Pillow), so the demo pages have images."""
+    import io
+    from PIL import Image, ImageDraw
+    image = Image.new("RGB", (600, 800), color)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([30, 30, 570, 770], outline=(255, 207, 92), width=6)
+    draw.text((60, 330), name, fill=(255, 255, 255), font_size=44)
+    draw.text((60, 400), city, fill=(255, 207, 92), font_size=32)
+    buf = io.BytesIO()
+    image.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def seed_posters():
+    for organizer, event, _, _ in EVENTS:
+        client = login(organizer)
+        for e in client.get("/api/v1/organizer/events").json()["items"]:
+            if e["name"] != event["name"]:
+                continue
+            if client.get(f"/api/v1/organizer/events/{e['id']}").json().get("poster_url"):
+                continue
+            image = poster(event["name"], event["city"], COLORS[event["category"]])
+            client.post(f"/api/v1/organizer/events/{e['id']}/poster",
+                        files={"file": ("poster.png", image, "image/png")}).raise_for_status()
+            print("poster:", event["name"])
+
+
 def seed_bookings():
     customer = login("customer@demo.example.com")
     wanted = {"Ege Jazz Night": ("VIP", 2), "Hamlet": ("Stalls", 1)}
@@ -116,4 +147,5 @@ def seed_bookings():
 
 if __name__ == "__main__":
     seed_events()
+    seed_posters()
     seed_bookings()

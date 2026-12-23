@@ -8,5 +8,4 @@ __pycache__/
 .aws-sam/
 node_modules/
 *.tar
-tests/k6/results/*.json
 demo-accounts.local.txt
