@@ -1,0 +1,28 @@
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f4f4f6; color: #222; }
+nav { display: flex; gap: 16px; align-items: center; background: #2d2a4a; padding: 10px 20px; }
+nav a { color: #fff; text-decoration: none; font-size: 14px; }
+nav .brand { font-weight: bold; font-size: 18px; margin-right: auto; color: #ffcf5c; }
+nav .who { color: #ccc; font-size: 13px; }
+main { max-width: 980px; margin: 20px auto; padding: 0 16px; }
+h1 { font-size: 22px; } h2 { font-size: 18px; margin-top: 28px; }
+.box { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 14px; margin-bottom: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+label { display: block; font-size: 12px; color: #555; }
+input, select, textarea { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #aaa; border-radius: 4px; font-size: 14px; }
+button { background: #2d2a4a; color: #fff; border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer; font-size: 14px; }
+button.light { background: #ddd; color: #222; }
+button:disabled { opacity: 0.5; cursor: default; }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+th, td { border-bottom: 1px solid #e3e3e3; padding: 6px; text-align: left; }
+th { background: #eee; }
+.ok { background: #e5f6e5; border: 1px solid #3a3; padding: 8px; border-radius: 4px; margin: 8px 0; }
+.err { background: #fbe5e5; border: 1px solid #c33; padding: 8px; border-radius: 4px; margin: 8px 0; }
+.card { display: flex; gap: 12px; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+.card img, .noimg { width: 120px; height: 90px; object-fit: cover; background: #ccc; border-radius: 4px; flex-shrink: 0; }
+.poster { max-width: 280px; max-height: 360px; border-radius: 6px; }
+.muted { color: #777; font-size: 13px; }
+.stars { color: #e5a100; }
+.pager { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 10px 0; }
+.mono { font-family: Consolas, monospace; font-size: 13px; }
+.tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 12px; background: #eee; }
+.tag.HIT { background: #c8f0c8; } .tag.MISS { background: #ffe0b0; }

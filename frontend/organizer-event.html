@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneBilet - Manage event</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script><script src="common.js"></script>
+</head>
+<body>
+<main>
+  <p><a href="organizer.html">&larr; My events</a> | <a id="publicLink">Public page</a></p>
+  <div id="msg"></div>
+
+  <h2>Event information</h2>
+  <form id="info" class="box">
+    <div class="grid">
+      <div><label>Name *</label><input name="name" required minlength="2"></div>
+      <div><label>Category *</label>
+        <select name="category"><option value="concert">Concert</option><option value="theatre">Theatre</option>
+          <option value="sports">Sports</option><option value="other">Other</option></select></div>
+      <div><label>City *</label><input name="city" required></div>
+      <div><label>Venue *</label><input name="venue" required></div>
+    </div>
+    <label>Description</label><textarea name="description" rows="3"></textarea>
+    <p><button>Save</button></p>
+    <div id="infoMsg"></div>
+  </form>
+
+  <h2>Poster</h2>
+  <div class="box">
+    <img id="poster" class="poster" style="display:none" alt="poster"><br>
+    <input type="file" id="posterFile" accept="image/jpeg,image/png,image/webp" style="width:auto">
+    <button onclick="uploadPoster()">Upload</button> <span class="muted">jpg / png / webp, max 5 MB, stored in Amazon S3</span>
+    <div id="posterMsg"></div>
+  </div>
+
+  <h2>Dates and ticket categories</h2>
+  <div id="occurrences"></div>
+  <form id="newOcc" class="box">
+    <b>Add a date</b>
+    <div class="grid">
+      <div><label>Event starts</label><input name="starts_at" type="datetime-local" required></div>
+      <div><label>Sales open</label><input name="sales_start" type="datetime-local" required></div>
+      <div><label>Sales close</label><input name="sales_end" type="datetime-local" required></div>
+    </div>
+    <p><button>Add date</button></p>
+    <div id="occMsg"></div>
+  </form>
+
+  <h2>Bookings</h2>
+  <table id="bookings"></table>
+  <p><button class="light" id="moreBookings" style="display:none" onclick="loadBookings()">More</button></p>
+</main>
+<script>
+renderNav();
+requireLogin();
+const eventId = param("id");
+let bookingCursor = null;
+$("publicLink").href = "event.html?id=" + eventId;
+
+// datetime-local gives local time without zone; send it with the browser's offset
+function withZone(value) {
+  return new Date(value).toISOString();
+}
+
+async function loadEvent() {
+  try {
+    const { data: ev } = await api("GET", "/api/v1/organizer/events/" + eventId);
+    for (const k of ["name", "category", "city", "venue", "description"]) $("info").elements[k].value = ev[k];
+    if (ev.poster_url) { $("poster").src = ev.poster_url; $("poster").style.display = "block"; }
+    $("occurrences").innerHTML = ev.occurrences.map(occ => `
+      <div class="box">
+        <b>${formatDate(occ.starts_at)}</b> <span class="muted">sales ${formatDate(occ.sales_start)} - ${formatDate(occ.sales_end)}</span>
+        <table><tr><th>Category</th><th>Price (TRY)</th><th>Capacity</th><th>Available</th><th></th></tr>
+          ${occ.ticket_categories.map(c => `<tr><td>${esc(c.name)}</td>
+            <td><input id="price-${c.id}" type="number" step="0.01" value="${c.price}" style="width:100px"></td>
+            <td><input id="cap-${c.id}" type="number" value="${c.capacity}" style="width:90px"></td>
+            <td>${c.available}</td><td><button class="light" onclick="saveCategory('${c.id}')">Save</button></td></tr>`).join("")}
+          <tr><td><input id="newName-${occ.id}" placeholder="e.g. VIP"></td>
+            <td><input id="newPrice-${occ.id}" type="number" step="0.01" style="width:100px"></td>
+            <td><input id="newCap-${occ.id}" type="number" style="width:90px"></td>
+            <td></td><td><button onclick="addCategory('${occ.id}')">Add</button></td></tr>
+        </table>
+        <div id="catMsg-${occ.id}"></div>
+      </div>`).join("") || "<p class='muted'>No dates yet.</p>";
+  } catch (e) {
+    showMessage("msg", errorText(e));
+  }
+}
+
+$("info").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    await api("PUT", "/api/v1/organizer/events/" + eventId, Object.fromEntries(new FormData(e.target)));
+    showMessage("infoMsg", "Saved. Search results and the event page are updated in a few seconds.", true);
+  } catch (err) {
+    showMessage("infoMsg", errorText(err));
+  }
+});
+
+async function uploadPoster() {
+  const file = $("posterFile").files[0];
+  if (!file) return showMessage("posterMsg", "Choose an image first.");
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const { data } = await api("POST", `/api/v1/organizer/events/${eventId}/poster`, form);
+    $("poster").src = data.poster_url;
+    $("poster").style.display = "block";
+    showMessage("posterMsg", "Poster uploaded.", true);
+  } catch (e) {
+    showMessage("posterMsg", errorText(e));
+  }
+}
+
+$("newOcc").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await api("POST", `/api/v1/organizer/events/${eventId}/occurrences`, {
+      starts_at: withZone(f.get("starts_at")), sales_start: withZone(f.get("sales_start")), sales_end: withZone(f.get("sales_end")),
+    });
+    showMessage("occMsg", "Date added. Now add ticket categories to it.", true);
+    e.target.reset();
+    loadEvent();
+  } catch (err) {
+    showMessage("occMsg", errorText(err));
+  }
+});
+
+async function addCategory(occId) {
+  try {
+    await api("POST", `/api/v1/organizer/occurrences/${occId}/categories`, {
+      name: $("newName-" + occId).value, price: Number($("newPrice-" + occId).value), capacity: Number($("newCap-" + occId).value),
+    });
+    loadEvent();
+  } catch (e) {
+    showMessage("catMsg-" + occId, errorText(e));
+  }
+}
+
+async function saveCategory(catId) {
+  try {
+    await api("PUT", `/api/v1/organizer/categories/${catId}`, {
+      price: Number($("price-" + catId).value), capacity: Number($("cap-" + catId).value),
+    });
+    showMessage("msg", "Category saved. Existing bookings keep their old price.", true);
+    loadEvent();
+  } catch (e) {
+    showMessage("msg", errorText(e));
+  }
+}
+
+async function loadBookings() {
+  try {
+    const { data } = await api("GET", `/api/v1/bookings/organizer/events/${eventId}?limit=10` + (bookingCursor ? "&cursor=" + encodeURIComponent(bookingCursor) : ""));
+    if (!bookingCursor) $("bookings").innerHTML = "<tr><th>Reference</th><th>Customer</th><th>Date</th><th>Tickets</th><th>Total</th><th>Status</th></tr>";
+    $("bookings").insertAdjacentHTML("beforeend", data.items.map(b => `<tr><td class="mono">${esc(b.booking_id)}</td>
+      <td>${esc(b.customer)}</td><td>${formatDate(b.starts_at)}</td><td>${b.quantity} x ${esc(b.category_name)}</td>
+      <td>${money(b.total_price)}</td><td>${esc(b.status)}</td></tr>`).join(""));
+    bookingCursor = data.next_cursor;
+    $("moreBookings").style.display = bookingCursor ? "inline-block" : "none";
+  } catch (e) {
+    $("bookings").innerHTML = `<tr><td>${esc(errorText(e))}</td></tr>`;
+  }
+}
+
+loadEvent();
+loadBookings();
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneBilet - My events</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script><script src="common.js"></script>
+</head>
+<body>
+<main>
+  <h1>My events</h1>
+  <div id="msg"></div>
+  <table id="events"></table>
+
+  <h2>New event</h2>
+  <form id="newEvent" class="box">
+    <div class="grid">
+      <div><label>Name *</label><input name="name" required minlength="2"></div>
+      <div><label>Category *</label>
+        <select name="category"><option value="concert">Concert</option><option value="theatre">Theatre</option>
+          <option value="sports">Sports</option><option value="other">Other</option></select></div>
+      <div><label>City *</label><input name="city" required></div>
+      <div><label>Venue *</label><input name="venue" required></div>
+    </div>
+    <label>Description</label><textarea name="description" rows="3"></textarea>
+    <p><button>Create event</button></p>
+    <div id="newMsg"></div>
+  </form>
+</main>
+<script>
+renderNav();
+requireLogin();
+
+async function loadEvents() {
+  try {
+    const { data } = await api("GET", "/api/v1/organizer/events");
+    $("events").innerHTML = "<tr><th>Name</th><th>Category</th><th>City</th><th>Next date</th><th>Sold / capacity</th><th></th></tr>" +
+      data.items.map(e => `<tr><td>${esc(e.name)}</td><td>${esc(e.category)}</td><td>${esc(e.city)}</td>
+        <td>${e.next_date ? formatDate(e.next_date) : "-"}</td><td>${e.sold} / ${e.capacity}</td>
+        <td><a href="organizer-event.html?id=${esc(e.id)}">Manage</a></td></tr>`).join("");
+    if (data.items.length === 0) showMessage("msg", "You have no events yet. Create one below.", true);
+  } catch (e) {
+    showMessage("msg", errorText(e));
+  }
+}
+
+$("newEvent").addEventListener("submit", async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  try {
+    const { data } = await api("POST", "/api/v1/organizer/events", body);
+    location.href = "organizer-event.html?id=" + data.id;
+  } catch (err) {
+    showMessage("newMsg", errorText(err));
+  }
+});
+
+loadEvents();
+</script>
+</body>
+</html>

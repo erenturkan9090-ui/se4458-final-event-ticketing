@@ -106,11 +106,16 @@ def ensure_security_group():
     vpc = ec2.describe_vpcs(Filters=[{"Name": "is-default", "Values": ["true"]}])["Vpcs"][0]["VpcId"]
     found = ec2.describe_security_groups(Filters=[{"Name": "group-name", "Values": [NAME]}])["SecurityGroups"]
     if found:
-        return found[0]["GroupId"]
-    sg = ec2.create_security_group(GroupName=NAME, Description="ticketing demo: only HTTP 80", VpcId=vpc)["GroupId"]
-    ec2.authorize_security_group_ingress(GroupId=sg, IpPermissions=[{
-        "IpProtocol": "tcp", "FromPort": 80, "ToPort": 80,
-        "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "API Gateway -> nginx (secret header checked)"}]}])
+        sg = found[0]["GroupId"]
+    else:
+        sg = ec2.create_security_group(GroupName=NAME, Description="ticketing demo: only HTTP 80", VpcId=vpc)["GroupId"]
+    try:
+        ec2.authorize_security_group_ingress(GroupId=sg, IpPermissions=[{
+            "IpProtocol": "tcp", "FromPort": 80, "ToPort": 80,
+            "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "API Gateway to nginx, secret header checked"}]}])
+    except ec2.exceptions.ClientError as e:
+        if "InvalidPermission.Duplicate" not in str(e):
+            raise
     return sg
 
 
@@ -122,6 +127,10 @@ mkdir -p /usr/local/lib/docker/cli-plugins
 curl -sSL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 \\
      -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+BUILDX=$(curl -s https://api.github.com/repos/docker/buildx/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
+curl -sSL https://github.com/docker/buildx/releases/download/$BUILDX/buildx-$BUILDX.linux-amd64 \\
+     -o /usr/local/lib/docker/cli-plugins/docker-buildx
+chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
 fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 git clone {REPO} /opt/ticketing

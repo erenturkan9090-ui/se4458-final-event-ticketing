@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneBilet - Search events</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script><script src="common.js"></script>
+</head>
+<body>
+<main>
+  <h1>Find concerts, theatre and sports events</h1>
+  <form id="searchForm" class="box">
+    <div class="grid">
+      <div><label>Name or location</label><input name="q" placeholder="jazz, izmir..."></div>
+      <div><label>Category</label>
+        <select name="category"><option value="">Any</option><option value="concert">Concert</option>
+          <option value="theatre">Theatre</option><option value="sports">Sports</option><option value="other">Other</option></select></div>
+      <div><label>City</label><input name="city"></div>
+      <div><label>From date</label><input name="date_from" type="date"></div>
+      <div><label>To date</label><input name="date_to" type="date"></div>
+      <div><label>Tickets</label><input name="tickets" type="number" min="1" max="10" value="1"></div>
+      <div><label>Min price</label><input name="price_min" type="number" min="0"></div>
+      <div><label>Max price</label><input name="price_max" type="number" min="0"></div>
+      <div><label>Min rating</label>
+        <select name="min_rating"><option value="">Any</option><option>3</option><option>4</option><option>4.5</option></select></div>
+      <div><label>Sort by</label>
+        <select name="sort"><option value="date_asc">Date</option><option value="price_asc">Price (low to high)</option>
+          <option value="price_desc">Price (high to low)</option><option value="rating_desc">Rating</option></select></div>
+    </div>
+    <p><button>Search</button> <span class="muted" id="info"></span></p>
+  </form>
+  <div id="msg"></div>
+  <div id="results"></div>
+  <div class="pager" id="pager"></div>
+</main>
+<script>
+renderNav();
+let page = 1;
+
+async function search() {
+  const form = new FormData($("searchForm"));
+  const params = new URLSearchParams();
+  for (const [k, v] of form) if (v) params.set(k, v);
+  params.set("page", page);
+  params.set("page_size", 8);
+  showMessage("msg", "");
+  try {
+    const { data, ms } = await api("GET", "/api/v1/events/search?" + params);
+    $("info").textContent = `${data.total} results (${ms} ms)`;
+    if (data.total === 0) showMessage("msg", "No events match your filters. Try a wider date range.");
+    $("results").innerHTML = data.items.map(hit => `
+      <div class="card">
+        ${hit.poster_url ? `<img src="${esc(hit.poster_url)}" alt="">` : `<div class="noimg"></div>`}
+        <div>
+          <a href="event.html?id=${esc(hit.event_id)}"><b>${esc(hit.name)}</b></a> <span class="tag">${esc(hit.category)}</span><br>
+          ${esc(hit.city)} - ${esc(hit.venue)} | ${formatDate(hit.starts_at_iso)}<br>
+          <span class="stars">${stars(hit.rating)}</span> ${hit.rating.toFixed(1)} (${hit.rating_count} reviews)<br>
+          from <b>${money(hit.min_price)}</b> <span class="muted">up to ${hit.max_available} tickets left in one category</span>
+        </div>
+      </div>`).join("");
+    $("pager").innerHTML = data.total_pages > 1 ? `
+      <button class="light" ${page <= 1 ? "disabled" : ""} onclick="go(-1)">Prev</button>
+      Page ${page} of ${data.total_pages}
+      <button class="light" ${page >= data.total_pages ? "disabled" : ""} onclick="go(1)">Next</button>` : "";
+  } catch (e) {
+    $("results").innerHTML = "";
+    $("pager").innerHTML = "";
+    showMessage("msg", errorText(e));
+  }
+}
+
+function go(step) {
+  page += step;
+  search();
+}
+
+$("searchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  page = 1;
+  search();
+});
+search();
+</script>
+</body>
+</html>

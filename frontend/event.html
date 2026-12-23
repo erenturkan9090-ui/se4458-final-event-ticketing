@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneBilet - Event</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script><script src="common.js"></script>
+</head>
+<body>
+<main>
+  <div id="msg"></div>
+  <div id="event"></div>
+
+  <h2>Book tickets</h2>
+  <div class="box" id="bookBox">
+    <div class="grid">
+      <div><label>Date and ticket category</label><select id="category"></select></div>
+      <div><label>Quantity (1-10)</label><input id="quantity" type="number" min="1" max="10" value="1"></div>
+      <div><label>Card number (simulated, ends with 0002 = declined)</label><input id="card" value="4242 4242 4242 4242"></div>
+    </div>
+    <p id="total"></p>
+    <button id="bookBtn" onclick="book()">Confirm booking</button>
+    <div id="bookMsg"></div>
+  </div>
+
+  <h2>Reviews</h2>
+  <div id="reviewSummary" class="muted"></div>
+  <div id="reviews"></div>
+  <p><button class="light" id="moreReviews" style="display:none" onclick="loadReviews()">More reviews</button></p>
+  <div class="box" id="reviewForm" style="display:none">
+    <b>Write a review</b>
+    <div class="grid">
+      <div><label>Rating</label><select id="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+      <div style="grid-column: span 3"><label>Comment</label><input id="comment" maxlength="1000"></div>
+    </div>
+    <p><button onclick="sendReview()">Submit</button></p>
+    <div id="reviewMsg"></div>
+  </div>
+</main>
+<script>
+renderNav();
+const eventId = param("id");
+const user = currentUser();
+let categories = {};
+let reviewCursor = null;
+// one key per booking attempt; a double click or retry sends the same key, so only one booking is made
+let idempotencyKey = crypto.randomUUID();
+
+async function loadEvent() {
+  try {
+    const { data: ev, headers, ms } = await api("GET", "/api/v1/events/" + eventId);
+    const rows = [];
+    const options = [];
+    for (const occ of ev.occurrences) {
+      const salesOpen = new Date(occ.sales_start) <= new Date() && new Date() <= new Date(occ.sales_end);
+      for (const cat of occ.ticket_categories) {
+        categories[cat.id] = cat;
+        rows.push(`<tr><td>${formatDate(occ.starts_at)}</td><td>${esc(cat.name)}</td><td>${money(cat.price)}</td>
+          <td>${cat.member_price ? "<b>" + money(cat.member_price) + "</b>" : '<span class="muted">log in for 15% off</span>'}</td>
+          <td>${cat.available}</td><td>${salesOpen ? "on sale" : '<span class="muted">not on sale</span>'}</td></tr>`);
+        if (salesOpen && cat.available > 0) {
+          options.push(`<option value="${cat.id}">${formatDate(occ.starts_at)} - ${esc(cat.name)} - ${money(cat.price)} (${cat.available} left)</option>`);
+        }
+      }
+    }
+    $("event").innerHTML = `
+      <div class="box" style="display:flex; gap:20px; flex-wrap:wrap">
+        ${ev.poster_url ? `<img class="poster" src="${esc(ev.poster_url)}" alt="poster">` : ""}
+        <div>
+          <h1>${esc(ev.name)}</h1>
+          <span class="tag">${esc(ev.category)}</span> ${esc(ev.city)} - ${esc(ev.venue)}<br>
+          <span class="stars">${stars(ev.rating_avg)}</span> ${ev.rating_avg.toFixed(1)} average (${ev.rating_count} reviews)
+          <p>${esc(ev.description)}</p>
+          <p class="muted">cache: <span class="tag ${headers.get("x-cache")}">${headers.get("x-cache") || "?"}</span> ${ms} ms</p>
+        </div>
+      </div>
+      <table><tr><th>Date</th><th>Category</th><th>Price</th><th>Your price</th><th>Left</th><th>Sales</th></tr>${rows.join("")}</table>`;
+    $("category").innerHTML = options.join("") || "<option value=''>no tickets on sale</option>";
+    updateTotal();
+  } catch (e) {
+    showMessage("msg", errorText(e));
+  }
+}
+
+function updateTotal() {
+  const cat = categories[$("category").value];
+  const q = Number($("quantity").value) || 0;
+  if (!cat) { $("total").textContent = ""; return; }
+  const subtotal = cat.price * q;
+  const discount = user ? subtotal * 0.15 : 0;
+  $("total").innerHTML = `${q} x ${money(cat.price)} = ${money(subtotal)}` +
+    (user ? ` - member discount 15% (${money(discount)}) = <b>${money(subtotal - discount)}</b>` : " <span class='muted'>(log in to book and get 15% off)</span>");
+}
+
+async function book() {
+  if (!user) return requireLogin();
+  $("bookBtn").disabled = true;
+  try {
+    const { data, headers } = await api("POST", "/api/v1/bookings", {
+      ticket_category_id: $("category").value,
+      quantity: Number($("quantity").value),
+      card_number: $("card").value,
+    }, { "Idempotency-Key": idempotencyKey });
+    const replay = headers.get("idempotent-replay") ? " (same request sent again - no new booking)" : "";
+    showMessage("bookMsg", `Booking confirmed! Reference ${data.booking_id}: ${data.quantity} x ${data.category_name}, total ${money(data.total_price)}${replay}`, true);
+    idempotencyKey = crypto.randomUUID();
+    loadEvent();
+  } catch (e) {
+    showMessage("bookMsg", errorText(e));
+    if (e.status !== 409 || e.code !== "REQUEST_IN_PROGRESS") idempotencyKey = crypto.randomUUID();
+  }
+  $("bookBtn").disabled = false;
+}
+
+async function loadReviews() {
+  const query = `?event_id=${eventId}&limit=5` + (reviewCursor ? "&cursor=" + encodeURIComponent(reviewCursor) : "");
+  try {
+    const { data } = await api("GET", "/api/v1/reviews" + query);
+    $("reviewSummary").textContent = `${data.rating_count} reviews, average ${data.rating_avg}`;
+    $("reviews").insertAdjacentHTML("beforeend", data.items.map(r => `
+      <div class="box"><span class="stars">${stars(r.rating)}</span> <b>${esc(r.author)}</b>
+      <span class="muted">${formatDate(r.created_at)}</span><br>${esc(r.comment)}</div>`).join(""));
+    reviewCursor = data.next_cursor;
+    $("moreReviews").style.display = reviewCursor ? "inline-block" : "none";
+  } catch (e) {
+    $("reviewSummary").textContent = errorText(e);
+  }
+}
+
+async function sendReview() {
+  try {
+    await api("POST", "/api/v1/reviews", { event_id: eventId, rating: Number($("rating").value), comment: $("comment").value });
+    showMessage("reviewMsg", "Thanks! Your review was saved.", true);
+    $("reviews").innerHTML = "";
+    reviewCursor = null;
+    loadReviews();
+  } catch (e) {
+    showMessage("reviewMsg", errorText(e));
+  }
+}
+
+$("category").addEventListener("change", updateTotal);
+$("quantity").addEventListener("input", updateTotal);
+if (user && !user.isOrganizer) $("reviewForm").style.display = "block";
+if (user && user.isOrganizer) $("bookBox").innerHTML = "<span class='muted'>Organizer accounts cannot book tickets.</span>";
+loadEvent();
+loadReviews();
+</script>
+</body>
+</html>

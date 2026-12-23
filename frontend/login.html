@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneBilet - Login</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script><script src="common.js"></script>
+</head>
+<body>
+<main>
+  <div class="grid">
+    <form id="loginForm" class="box">
+      <h2>Login</h2>
+      <label>Email</label><input name="email" type="email" required>
+      <label>Password</label><input name="password" type="password" required>
+      <p><button>Login</button></p>
+      <div id="loginMsg"></div>
+    </form>
+    <form id="registerForm" class="box">
+      <h2>Register (customer)</h2>
+      <label>Email</label><input name="email" type="email" required>
+      <label>Password (8+ chars, upper, lower, number)</label><input name="password" type="password" required>
+      <p><button>Register</button></p>
+      <div id="registerMsg"></div>
+      <div id="confirmPart" style="display:none">
+        <label>6-digit code from the email</label><input id="code">
+        <p><button type="button" onclick="confirmCode()">Confirm</button></p>
+      </div>
+    </form>
+  </div>
+  <p class="muted">Accounts are stored in Amazon Cognito. Organizer accounts are created by the admin.</p>
+</main>
+<script>
+renderNav();
+let registeredEmail = "";
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await login(f.get("email"), f.get("password"));
+    const next = param("next");
+    location.href = next || (currentUser().isOrganizer ? "organizer.html" : "index.html");
+  } catch (err) {
+    showMessage("loginMsg", err.message);
+  }
+});
+
+$("registerForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await register(f.get("email"), f.get("password"));
+    registeredEmail = f.get("email");
+    showMessage("registerMsg", "We sent a code to your email. Enter it below.", true);
+    $("confirmPart").style.display = "block";
+  } catch (err) {
+    showMessage("registerMsg", err.message);
+  }
+});
+
+async function confirmCode() {
+  try {
+    await confirmRegistration(registeredEmail, $("code").value.trim());
+    showMessage("registerMsg", "Account confirmed. You can log in now.", true);
+    $("confirmPart").style.display = "none";
+  } catch (err) {
+    showMessage("registerMsg", err.message);
+  }
+}
+</script>
+</body>
+</html>

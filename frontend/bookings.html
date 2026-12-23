@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneBilet - My bookings</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script><script src="common.js"></script>
+</head>
+<body>
+<main>
+  <h1>My bookings</h1>
+  <p class="muted">Cancellation policy: free cancellation until 24 hours before the event. The tickets go back on sale.</p>
+  <div id="msg"></div>
+  <table id="bookings"></table>
+  <p><button class="light" id="more" style="display:none" onclick="loadBookings()">More</button></p>
+
+  <h2>Notifications</h2>
+  <p class="muted">E-mails are simulated: they are created in the background by notification-service and the daily reminder Lambda.</p>
+  <table id="notifications"></table>
+</main>
+<script>
+renderNav();
+requireLogin();
+let cursor = null;
+
+function row(b) {
+  const canCancel = b.status === "CONFIRMED" && new Date(b.starts_at) - new Date() > 24 * 3600 * 1000;
+  const action = b.status !== "CONFIRMED" ? "" :
+    canCancel ? `<button class="light" onclick="cancelBooking('${esc(b.booking_id)}')">Cancel</button>` : `<span class="muted">too late to cancel</span>`;
+  return `<tr><td class="mono">${esc(b.booking_id)}</td><td><a href="event.html?id=${esc(b.event_id)}">${esc(b.event_name)}</a></td>
+    <td>${formatDate(b.starts_at)}</td><td>${b.quantity} x ${esc(b.category_name)}</td>
+    <td>${money(b.total_price)}<br><span class="muted">unit ${money(b.unit_price)}, -${money(b.discount)}</span></td>
+    <td>${esc(b.status)}</td><td>${action}</td></tr>`;
+}
+
+async function loadBookings() {
+  try {
+    const { data } = await api("GET", "/api/v1/bookings?limit=10" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""));
+    if (!cursor) $("bookings").innerHTML = "<tr><th>Reference</th><th>Event</th><th>Date</th><th>Tickets</th><th>Total</th><th>Status</th><th></th></tr>";
+    $("bookings").insertAdjacentHTML("beforeend", data.items.map(row).join(""));
+    if (!cursor && data.items.length === 0) showMessage("msg", "You have no bookings yet.", true);
+    cursor = data.next_cursor;
+    $("more").style.display = cursor ? "inline-block" : "none";
+  } catch (e) {
+    showMessage("msg", errorText(e));
+  }
+}
+
+async function cancelBooking(id) {
+  if (!confirm("Cancel booking " + id + "?")) return;
+  try {
+    const { data } = await api("POST", `/api/v1/bookings/${id}/cancel`);
+    showMessage("msg", `Booking ${id} cancelled. ${data.quantity} tickets released.`, true);
+    cursor = null;
+    loadBookings();
+    setTimeout(loadNotifications, 1500);
+  } catch (e) {
+    showMessage("msg", errorText(e));
+  }
+}
+
+async function loadNotifications() {
+  try {
+    const { data } = await api("GET", "/api/v1/notifications");
+    $("notifications").innerHTML = "<tr><th>Time</th><th>Type</th><th>Message</th></tr>" + data.items.map(n =>
+      `<tr><td>${formatDate(n.created_at)}</td><td>${esc(n.type)}</td><td>${esc(n.text)}</td></tr>`).join("");
+  } catch (e) {
+    $("notifications").innerHTML = `<tr><td>${esc(errorText(e))}</td></tr>`;
+  }
+}
+
+loadBookings();
+loadNotifications();
+</script>
+</body>
+</html>
