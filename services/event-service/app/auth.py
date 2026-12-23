@@ -6,7 +6,8 @@ because it needs the user id and groups for role and ownership rules.
 from dataclasses import dataclass, field
 
 import jwt
-from fastapi import Header
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import config
 from .errors import ApiError
@@ -37,26 +38,22 @@ def decode_token(token):
     return User(id=claims["sub"], email=claims.get("email", ""), groups=claims.get("cognito:groups", []))
 
 
-def _token_from_header(authorization):
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    return authorization[len("Bearer "):]
+# auto_error=False: a missing token is handled below with our own error format.
+# Using HTTPBearer also adds the "Authorize" button to Swagger UI.
+bearer = HTTPBearer(auto_error=False, description="Cognito ID token (without the word Bearer)")
 
 
-def optional_user(authorization: str = Header(default=None)):
-    token = _token_from_header(authorization)
-    return decode_token(token) if token else None
+def optional_user(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
+    return decode_token(credentials.credentials) if credentials else None
 
 
-def require_user(authorization: str = Header(default=None)):
-    token = _token_from_header(authorization)
-    if not token:
+def require_user(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
+    if not credentials:
         raise ApiError(401, "UNAUTHORIZED", "login required")
-    return decode_token(token)
+    return decode_token(credentials.credentials)
 
 
-def require_organizer(authorization: str = Header(default=None)):
-    user = require_user(authorization)
+def require_organizer(user: User = Depends(require_user)):
     if not user.is_organizer:
         raise ApiError(403, "FORBIDDEN", "only event organizers can do this")
     return user
