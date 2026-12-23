@@ -2,7 +2,7 @@
 
 Usage:  python infra/seed.py
 Needs demo-accounts.local.txt (written by create_cognito.py, never committed).
-Dates are relative to today, so the data stays usable during evaluation.
+Dates are relative to today (up to about 2.5 months ahead), so the data stays usable during evaluation.
 Running it again skips events that already exist.
 """
 from datetime import datetime, timedelta, timezone
@@ -44,27 +44,27 @@ EVENTS = [
     ("organizer@demo.example.com",
      {"name": "Ege Jazz Night", "category": "concert", "city": "Izmir", "venue": "Arena Hall",
       "description": "Modern jazz trio and guest singers. Doors open one hour before."},
-     [(1, 20), (15, 20)], [("Standard", 450, 120), ("VIP", 1200, 30)]),
+     [(1, 20), (15, 20), (30, 20), (65, 20)], [("Standard", 450, 120), ("VIP", 1200, 30)]),
     ("organizer@demo.example.com",
      {"name": "Hamlet", "category": "theatre", "city": "Istanbul", "venue": "Kadikoy Stage",
       "description": "Shakespeare's classic in Turkish, 2 hours 40 minutes with one break."},
-     [(6, 19, 30), (13, 19, 30)], [("Balcony", 300, 80), ("Stalls", 520, 140)]),
+     [(6, 19, 30), (13, 19, 30), (37, 19, 30), (72, 19, 30)], [("Balcony", 300, 80), ("Stalls", 520, 140)]),
     ("organizer@demo.example.com",
      {"name": "Izmir Derby", "category": "sports", "city": "Izmir", "venue": "Gursel Aksel Stadium",
       "description": "Local football derby. Tickets are checked with ID at the gate."},
-     [(9, 18)], [("Stand", 250, 400), ("Covered", 400, 200)]),
+     [(9, 18), (46, 18)], [("Stand", 250, 400), ("Covered", 400, 200)]),
     ("organizer2@demo.example.com",
      {"name": "Anatolian Rock Festival", "category": "concert", "city": "Ankara", "venue": "CerModern",
       "description": "Five bands, one evening. Food trucks on site."},
-     [(20, 17)], [("General", 650, 500), ("Backstage", 2400, 20)]),
+     [(20, 17), (80, 17)], [("General", 650, 500), ("Backstage", 2400, 20)]),
     ("organizer2@demo.example.com",
      {"name": "Stand-up: Bir Gece", "category": "other", "city": "Istanbul", "venue": "BKM Mutfak",
       "description": "Stand-up comedy in Turkish. 18+."},
-     [(4, 21)], [("Seat", 380, 60)]),
+     [(4, 21), (31, 21), (59, 21)], [("Seat", 380, 60)]),
     ("organizer2@demo.example.com",
      {"name": "Basketball: Final Four Watch Party", "category": "sports", "city": "Ankara", "venue": "Ankara Arena",
       "description": "Big-screen viewing with live commentary."},
-     [(27, 20)], [("Floor", 150, 300)]),
+     [(27, 20), (52, 20)], [("Floor", 150, 300)]),
 ]
 
 

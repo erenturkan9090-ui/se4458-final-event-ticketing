@@ -9,3 +9,6 @@ __pycache__/
 node_modules/
 *.tar
 demo-accounts.local.txt
+
+# personal notes, not part of the submission
+*.local.md
